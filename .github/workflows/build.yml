@@ -35,6 +35,7 @@ jobs:
           rm -rf node_modules
           yarn cache clean
           yarn install --frozen-lockfile
+          rm -rf node_modules/psl node_modules/tough-cookie/node_modules/psl
           yarn add psl@1.8.0 --ignore-scripts
           sed -i 's/md4/md5/g' node_modules/metro-cache/src/stableHash.js
           yarn postinstall
