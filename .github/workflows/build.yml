@@ -58,7 +58,6 @@ jobs:
       - name: Build APK
         run: |
           chmod -R 777 android
-          export NODE_OPTIONS=--openssl-legacy-provider
           yarn deploy-android --reset-cache
 
       - name: Upload APK
