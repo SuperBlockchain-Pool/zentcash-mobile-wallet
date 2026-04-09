@@ -37,9 +37,7 @@ jobs:
       # Download Dependences Node.JS
       - name: Download Dependences Node.JS
         run: |
-          yarn add jetifier
-          yarn add querystring
-          yarn install
+          yarn install --frozen-lockfile
           sed -i 's/md4/md5/g' node_modules/metro-cache/src/stableHash.js
           cat node_modules/metro-cache/src/stableHash.js
           yarn postinstall
