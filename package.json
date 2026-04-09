@@ -10,6 +10,7 @@
     "postinstall": "./node_modules/.bin/rn-nodeify --install fs,dgram,process,path,console,crypto,buffer,stream,vm,http,https,url,zlib,net,assert,tls --hack --yarn; ./node_modules/.bin/jetify"
   },
   "dependencies": {
+    "psl": "1.8.0",
     "@haskkor/react-native-pincode": "1.21.1",
     "@react-native-community/async-storage": "^1.8.1",
     "@react-native-community/masked-view": "^0.1.7",
