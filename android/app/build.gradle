@@ -215,7 +215,7 @@ dependencies {
     implementation fileTree(dir: "libs", include: ["*.jar"])
     implementation "com.facebook.react:react-native:+"  // From node_modules
     implementation 'com.google.android.gms:play-services-safetynet:+'
-    implementation 'androidx.multidex:2.0.1'
+    implementation 'com.android.support:multidex:1.0.3'
     apply from: "../../node_modules/react-native-vector-icons/fonts.gradle"
 
     if (enableHermes) {
@@ -224,13 +224,6 @@ dependencies {
       releaseImplementation files(hermesPath + "hermes-release.aar")
     } else {
       implementation jscFlavor
-    }
-}
-
-// Forzar la versión correcta de lifecycle en el módulo :app
-configurations.all {
-    resolutionStrategy {
-        force 'androidx.lifecycle:lifecycle-runtime-android:2.8.5'
     }
 }
 
