@@ -191,7 +191,7 @@ const Config = new function() {
     /**
      * Default daemon to use.
      */
-    this.defaultDaemon = new Daemon('185.74.222.212', 21698, false, false);
+    this.defaultDaemon = new Daemon('seedpro1.zent.cash', 21698, false, false);
 
     /**
      * A link to where a bug can be reported for your wallet. Please update
