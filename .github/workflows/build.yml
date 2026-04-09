@@ -9,9 +9,9 @@ on:
 jobs:
 
   # Creating Android applications from Ubuntu 20.04
-  ubuntu_20_build:
-    name: Ubuntu 20.04
-    runs-on: ubuntu-20.04
+  ubuntu_22_build:
+    name: Ubuntu 22.04
+    runs-on: ubuntu-22.04
     env:
       ANDROID_NDK_HOME: /home/runner/Android/Sdk/ndk/21.4.7075529
       ANDROID_HOME: /home/runner/Android/Sdk
