@@ -10,8 +10,6 @@ import * as Animatable from 'react-native-animatable';
 
 import QRCode from 'react-native-qrcode-svg';
 
-import PushNotification from 'react-native-push-notification';
-
 import { NavigationActions, NavigationEvents } from 'react-navigation';
 
 import {
@@ -75,20 +73,6 @@ async function init(navigation) {
 
     initGlobals();
 
-    PushNotification.configure({
-        onNotification: handleNotification,
-
-        permissions: {
-            alert: true,
-            badge: true,
-            sound: true,
-        },
-
-        popInitialNotification: true,
-
-        requestPermissions: true,
-    });
-
     const url = await Linking.getInitialURL();
 
     if (url) {
@@ -110,14 +94,6 @@ export function sendNotification(transaction) {
     if (AppState.currentState !== 'background') {
         return;
     }
-
-    PushNotification.localNotification({
-        title: 'Incoming transaction received!',
-        message: `You were sent ${prettyPrintAmount(transaction.totalAmount(), Config)}`,
-        data: JSON.stringify(transaction.hash),
-        largeIcon: 'ic_notification_color',
-        smallIcon: 'ic_notification_color',
-    });
 }
 
 /**
