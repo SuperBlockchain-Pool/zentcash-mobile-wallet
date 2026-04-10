@@ -49,6 +49,11 @@ allprojects {
                         buildToolsVersion = rootProject.ext.buildToolsVersion
                     }
                 }
+				if (project.name.contains("react-native-push-notification")) {
+	            project.dependencies {
+	                implementation "androidx.annotation:annotation:1.1.0"
+	            }
+	        	}
         }
     }
 }
