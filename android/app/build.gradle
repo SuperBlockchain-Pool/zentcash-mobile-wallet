@@ -216,6 +216,8 @@ dependencies {
     implementation "com.facebook.react:react-native:+"  // From node_modules
     implementation 'com.google.android.gms:play-services-safetynet:+'
     implementation 'com.android.support:multidex:1.0.3'
+    implementation "com.google.firebase:firebase-messaging:20.2.4"
+    implementation "androidx.annotation:annotation:1.1.0"
     apply from: "../../node_modules/react-native-vector-icons/fonts.gradle"
 
     if (enableHermes) {
