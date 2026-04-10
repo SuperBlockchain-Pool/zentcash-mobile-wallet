@@ -8,8 +8,6 @@ import { AppState, Platform, PushNotificationIOS } from 'react-native';
 
 import { WalletBackend, LogLevel } from 'turtlecoin-wallet-backend';
 
-import PushNotification from 'react-native-push-notification';
-
 import NetInfo from '@react-native-community/netinfo';
 
 import Config from './Config';
@@ -173,22 +171,6 @@ async function fromHeadlessJSInit() {
     if (Platform.OS === 'android') {
         Globals.wallet.setBlockOutputProcessFunc(processBlockOutputs);
     }
-
-    PushNotification.configure({
-        onNotification: (notification) => {
-            notification.finish(PushNotificationIOS.FetchResult.NoData);
-        },
-
-        permissions: {
-            alert: true,
-            badge: true,
-            sound: true,
-        },
-
-        popInitialNotification: true,
-
-        requestPermissions: true,
-    });
 
     return true;
 }
