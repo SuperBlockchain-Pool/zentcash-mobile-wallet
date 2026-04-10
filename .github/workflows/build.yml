@@ -42,7 +42,7 @@ jobs:
           yarn add jetifier
           yarn add querystring
           yarn install
-          cd android && ./gradlew clean
+          cd android && sudo ./gradlew clean
           sed -i 's/md4/md5/g' node_modules/metro-cache/src/stableHash.js
           cat node_modules/metro-cache/src/stableHash.js
           yarn postinstall
