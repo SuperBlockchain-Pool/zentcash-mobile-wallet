@@ -45,6 +45,15 @@ jobs:
           sed -i 's/md4/md5/g' node_modules/metro-cache/src/stableHash.js
           cat node_modules/metro-cache/src/stableHash.js
           yarn postinstall
+
+      - name: Patch react-native-push-notification
+        run: |
+          FILE=node_modules/react-native-push-notification/android/build.gradle
+          echo "" >> $FILE
+          echo "dependencies {" >> $FILE
+          echo "    implementation \"androidx.annotation:annotation:1.1.0\"" >> $FILE
+          echo "    implementation \"com.google.firebase:firebase-messaging:20.2.4\"" >> $FILE
+          echo "}" >> $FILE   
    
       # Download Command Line Tools SDK
       - name: Download Command Line Tools SDK
