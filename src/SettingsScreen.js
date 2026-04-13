@@ -1041,26 +1041,6 @@ export class SettingsScreen extends React.Component {
                                 },
                             },
                             {
-                                title: 'Enable Notifications',
-                                description: 'Get notified when you are sent money',
-                                icon: {
-                                    iconName: 'ios-notifications',
-                                    IconType: Ionicons,
-                                },
-                                onClick: () => {
-                                    Globals.preferences.notificationsEnabled = !Globals.preferences.notificationsEnabled;
-
-                                    this.setState({
-                                        notifsEnabled: Globals.preferences.notificationsEnabled,
-                                    });
-
-                                    toastPopUp(Globals.preferences.notificationsEnabled ? 'Notifications enabled' : 'Notifications disabled');
-                                    savePreferencesToDatabase(Globals.preferences);
-                                },
-                                checkbox: true,
-                                checked: this.state.notifsEnabled,
-                            },
-                            {
                                 title: 'Scan Coinbase Transactions',
                                 description: 'Enable this if you have solo mined',
                                 icon: {
