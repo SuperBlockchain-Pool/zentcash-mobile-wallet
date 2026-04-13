@@ -46,6 +46,8 @@ import {
     QrScannerScreen, SendTransactionScreen,
 } from './TransferScreen';
 
+import { QuickPayScreen } from './QuickPayScreen';
+
 import {
     ImportWalletScreen, ImportKeysOrSeedScreen, ImportSeedScreen,
     ImportKeysScreen,
@@ -185,12 +187,48 @@ RecipientNavigator.navigationOptions = ({ navigation, screenProps }) => ({
     }
 });
 
+const QuickPayNavigator = createStackNavigator(
+    {
+        QuickPay: QuickPayScreen,
+        Transfer: TransferScreen,
+        Confirm: ConfirmScreen,
+        SendTransaction: SendTransactionScreen,
+        RequestPin: RequestPinScreen,
+        RequestHardwareAuth: RequestHardwareAuthScreen,
+    },
+    {
+        initialRouteName: 'QuickPay',
+        headerLayoutPreset: 'center',
+        defaultNavigationOptions: {
+            headerTitleStyle: {
+                fontWeight: 'bold',
+                color: Themes.darkMode.primaryColour,
+            },
+            headerTransparent: true,
+            headerTintColor: Themes.darkMode.primaryColour,
+        },
+    }
+);
+
+QuickPayNavigator.navigationOptions = ({ navigation, screenProps }) => {
+    return {
+        tabBarVisible: navigation.state.index === 0, /* Only show tab bar on QuickPay */
+        tabBarOptions: {
+            activeBackgroundColor: screenProps.theme.backgroundColour,
+            inactiveBackgroundColor: screenProps.theme.backgroundColour,
+            activeTintColor: screenProps.theme.primaryColour,
+            inactiveTintColor: screenProps.theme.slightlyMoreVisibleColour,
+        }
+    };
+};
+
 /* Main screen for a logged in wallet */
 const HomeNavigator = createBottomTabNavigator(
     {
         Main: MainScreen,
         Transactions: TransactionNavigator,
         Transfer: TransferNavigator,
+        QuickPay: QuickPayNavigator,
         Recipients: RecipientNavigator,
         Settings: SettingsNavigator,
     },
@@ -215,6 +253,9 @@ const HomeNavigator = createBottomTabNavigator(
                 } else if (routeName === 'Transfer') {
                     IconComponent = Ionicons;
                     iconName = 'ios-send';
+                } else if (routeName === 'QuickPay') {
+                    IconComponent = Ionicons;
+                    iconName = 'ios-flash';
                 } else if (routeName === 'Recipients') {
                     IconComponent = SimpleLineIcons;
                     iconName = 'people';
