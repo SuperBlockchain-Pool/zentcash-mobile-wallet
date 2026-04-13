@@ -4,23 +4,60 @@
 
 import React from 'react';
 
+import AntDesign from 'react-native-vector-icons/AntDesign';
+
+import { HeaderButtons, HeaderButton, Item } from 'react-navigation-header-buttons';
+
+import { StackActions } from 'react-navigation';
+
 import { validateAddresses, validatePaymentID, WalletErrorCode } from 'turtlecoin-wallet-backend';
 
 import {
-    View, Text, ScrollView,
+    View, Text,
 } from 'react-native';
 
-import { Input } from 'react-native-elements';
+import { Input, Button } from 'react-native-elements';
 
 import Config from './Config';
 
 import { Globals } from './Globals';
 import { Hr, BottomButton } from './SharedComponents';
 import { toAtomic, fromAtomic } from './Fee';
-import { validAmount } from './Utilities';
+import { validAmount, handleURI, getArrivalTime } from './Utilities';
+
+/* ------------------------------------------------------------------ */
+/*  CrossButton  (idéntico al de TransferScreen)                        */
+/* ------------------------------------------------------------------ */
+
+const CrossIcon = passMeFurther => (
+    <HeaderButton {...passMeFurther} IconComponent={AntDesign} iconSize={23} color='red'/>
+);
+
+class CrossButton extends React.Component {
+    render() {
+        return (
+            <HeaderButtons HeaderButtonComponent={CrossIcon}>
+                <Item
+                    title=''
+                    iconName='close'
+                    onPress={() => {
+                        this.props.navigation.dispatch(StackActions.popToTop());
+                        this.props.navigation.navigate('Main');
+                    }}
+                    buttonWrapperStyle={{ marginRight: 10 }}
+                />
+            </HeaderButtons>
+        );
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Paso 1 – QuickPayScreen: dirección + paymentID                      */
+/*  Espeja NewPayeeScreen pero sin campo nickname y sin guardar payee   */
+/* ------------------------------------------------------------------ */
 
 export class QuickPayScreen extends React.Component {
-    static navigationOptions = ({ screenProps }) => ({
+    static navigationOptions = ({ navigation, screenProps }) => ({
         title: 'Quick Pay',
         headerTitleStyle: {
             fontWeight: 'bold',
@@ -28,288 +65,415 @@ export class QuickPayScreen extends React.Component {
         },
         headerTransparent: true,
         headerTintColor: screenProps.theme.primaryColour,
+        headerRight: (
+            <CrossButton navigation={navigation}/>
+        ),
         tabBarOptions: {
             activeBackgroundColor: screenProps.theme.backgroundColour,
             inactiveBackgroundColor: screenProps.theme.backgroundColour,
             activeTintColor: screenProps.theme.primaryColour,
             inactiveTintColor: screenProps.theme.slightlyMoreVisibleColour,
+        },
+    });
+
+    constructor(props) {
+        super(props);
+
+        /* Permite volver aquí desde QuickPayAmount con los datos intactos */
+        const address   = this.props.navigation.getParam('address',   '');
+        const paymentID = this.props.navigation.getParam('paymentID', '');
+
+        this.state = {
+            address,
+            paymentID,
+            paymentIDEnabled: address.length !== Config.integratedAddressLength,
+            addressError: '',
+            paymentIDError: '',
+            continueEnabled: false,
+        };
+
+        if (address) {
+            this.checkErrors();
         }
+    }
+
+    async validAddress(address) {
+        if (!address) return [false, ''];
+
+        if (address.length === Config.integratedAddressLength) {
+            await new Promise(resolve =>
+                this.setState({ paymentID: '', paymentIDEnabled: false }, resolve)
+            );
+        } else {
+            this.setState({ paymentIDEnabled: true });
+        }
+
+        const result = await validateAddresses([address], true, Config);
+        if (result.errorCode !== WalletErrorCode.SUCCESS) {
+            return [false, result.toString()];
+        }
+        return [true, ''];
+    }
+
+    validPaymentID(paymentID) {
+        if (!paymentID) return [true, ''];
+        const result = validatePaymentID(paymentID);
+        if (result.errorCode !== WalletErrorCode.SUCCESS) {
+            return [false, result.toString()];
+        }
+        return [true, ''];
+    }
+
+    checkErrors() {
+        (async () => {
+            const [addressValid,   addressError]   = await this.validAddress(this.state.address);
+            const [paymentIDValid, paymentIDError] = this.validPaymentID(this.state.paymentID);
+
+            this.setState({
+                continueEnabled: addressValid && paymentIDValid,
+                addressError,
+                paymentIDError,
+            });
+        })();
+    }
+
+    render() {
+        const theme = this.props.screenProps.theme;
+
+        return (
+            <View style={{ flex: 1, backgroundColor: theme.backgroundColour }}>
+                <View style={{
+                    alignItems: 'flex-start',
+                    justifyContent: 'flex-start',
+                    flex: 1,
+                    marginTop: 60,
+                }}>
+                    <Text style={{
+                        color: theme.primaryColour,
+                        fontSize: 25,
+                        marginBottom: 40,
+                        marginLeft: 30,
+                    }}>
+                        Who are you sending to?
+                    </Text>
+
+                    {/* Dirección */}
+                    <Input
+                        containerStyle={{ width: '90%', marginLeft: 20 }}
+                        inputContainerStyle={{
+                            borderColor: theme.notVeryVisibleColour,
+                            borderWidth: 1,
+                            borderRadius: 2,
+                        }}
+                        maxLength={Config.integratedAddressLength}
+                        label={"Recipient's address"}
+                        labelStyle={{
+                            marginBottom: 5,
+                            marginRight: 2,
+                            color: theme.slightlyMoreVisibleColour,
+                        }}
+                        inputStyle={{
+                            color: theme.primaryColour,
+                            fontSize: 15,
+                            marginLeft: 5,
+                        }}
+                        value={this.state.address}
+                        onChangeText={(text) => {
+                            this.setState({ address: text }, () => this.checkErrors());
+                        }}
+                        errorMessage={this.state.addressError}
+                    />
+
+                    {/* Scan QR */}
+                    <View style={{ marginLeft: '63%' }}>
+                        <Button
+                            title='Scan QR Code'
+                            onPress={() => {
+                                const func = (data) => {
+                                    if (data.startsWith(Config.uriPrefix)) {
+                                        handleURI(data, this.props.navigation);
+                                    } else {
+                                        this.setState({ address: data }, () => this.checkErrors());
+                                    }
+                                };
+                                this.props.navigation.navigate('QrScannerQuickPay', {
+                                    setAddress: func,
+                                });
+                            }}
+                            titleStyle={{
+                                color: theme.primaryColour,
+                                textDecorationLine: 'underline',
+                            }}
+                            type="clear"
+                        />
+                    </View>
+
+                    {/* Payment ID */}
+                    <Input
+                        containerStyle={{ width: '90%', marginLeft: 20 }}
+                        inputContainerStyle={{
+                            borderColor: theme.notVeryVisibleColour,
+                            borderWidth: 1,
+                            borderRadius: 2,
+                        }}
+                        maxLength={64}
+                        label={'Payment ID (optional)'}
+                        labelStyle={{
+                            marginBottom: 5,
+                            marginRight: 2,
+                            color: theme.slightlyMoreVisibleColour,
+                        }}
+                        inputStyle={{
+                            color: theme.primaryColour,
+                            fontSize: 15,
+                            marginLeft: this.state.paymentIDEnabled ? 5 : 0,
+                            backgroundColor: this.state.paymentIDEnabled
+                                ? theme.backgroundColour
+                                : theme.disabledColour,
+                        }}
+                        value={this.state.paymentID}
+                        onChangeText={(text) => {
+                            this.setState({ paymentID: text }, () => this.checkErrors());
+                        }}
+                        editable={this.state.paymentIDEnabled}
+                        errorMessage={this.state.paymentIDError}
+                    />
+
+                    <Hr />
+
+                    <View style={{ marginLeft: 20, marginRight: 20, marginTop: 10 }}>
+                        <Text style={{
+                            fontSize: 12,
+                            color: theme.slightlyMoreVisibleColour,
+                            fontStyle: 'italic',
+                        }}>
+                            Note: This address will not be saved to your contact list.
+                        </Text>
+                    </View>
+
+                    <BottomButton
+                        title="Continue"
+                        onPress={() => {
+                            this.props.navigation.navigate('QuickPayAmount', {
+                                address:   this.state.address,
+                                paymentID: this.state.paymentID,
+                            });
+                        }}
+                        disabled={!this.state.continueEnabled}
+                        screenProps={this.props.screenProps}
+                    />
+                </View>
+            </View>
+        );
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Paso 2 – QuickPayAmountScreen: amount                               */
+/*  Espeja TransferScreen exactamente (misma lógica, mismo layout)      */
+/* ------------------------------------------------------------------ */
+
+class AmountInput extends React.Component {
+    render() {
+        return (
+            <Input
+                containerStyle={{
+                    width: '90%',
+                    marginLeft: 20,
+                    marginBottom: this.props.marginBottom || 0,
+                }}
+                inputContainerStyle={{
+                    borderColor: this.props.screenProps.theme.notVeryVisibleColour,
+                    borderWidth: 1,
+                    borderRadius: 2,
+                }}
+                label={this.props.label}
+                labelStyle={{
+                    marginBottom: 5,
+                    marginRight: 2,
+                    color: this.props.screenProps.theme.slightlyMoreVisibleColour,
+                }}
+                rightIcon={
+                    <Text style={{
+                        fontSize: this.props.fontSize || 30,
+                        marginRight: 10,
+                        color: this.props.screenProps.theme.primaryColour,
+                    }}>
+                        {Config.ticker}
+                    </Text>
+                }
+                keyboardType='number-pad'
+                inputStyle={{
+                    color: this.props.screenProps.theme.primaryColour,
+                    fontSize: this.props.fontSize || 30,
+                    marginLeft: 5,
+                }}
+                errorMessage={this.props.errorMessage}
+                value={this.props.value}
+                onChangeText={(text) => this.props.onChangeText(text)}
+            />
+        );
+    }
+}
+
+export class QuickPayAmountScreen extends React.Component {
+    static navigationOptions = ({ navigation, screenProps }) => ({
+        title: '',
+        headerTransparent: true,
+        headerTintColor: screenProps.theme.primaryColour,
+        headerRight: (
+            <CrossButton navigation={navigation}/>
+        ),
     });
 
     constructor(props) {
         super(props);
 
         this.state = {
-            address: '',
-            paymentID: '',
-            amount: '',
-            addressError: '',
-            paymentIDError: '',
-            amountError: '',
-            unlockedBalance: 0,
+            errMsg: '',
             continueEnabled: false,
-        };
-
-        this.updateBalance();
-    }
-
-    async updateBalance() {
-        const [unlockedBalance] = await Globals.wallet.getBalance();
-        this.setState({ unlockedBalance });
-    }
-
-    handleAddressChange = (text) => {
-        this.setState({ address: text, addressError: '' }, () => this.validateAll());
-    }
-
-    handlePaymentIDChange = (text) => {
-        this.setState({ paymentID: text, paymentIDError: '' }, () => this.validateAll());
-    }
-
-    handleAmountChange = (text) => {
-        this.setState({ amount: text, amountError: '' }, () => this.validateAll());
-    }
-
-    validateAll = async () => {
-        let isValid = true;
-        const errors = {};
-
-        // Validar dirección
-        if (!this.state.address.trim()) {
-            errors.addressError = 'Address is required';
-            isValid = false;
-        } else {
-            // Deshabilitar paymentID si es dirección integrada
-            if (this.state.address.length === Config.integratedAddressLength) {
-                this.setState({ paymentID: '', paymentIDEnabled: false });
-            }
-
-            const addressResult = await validateAddresses([this.state.address], true, Config);
-            if (addressResult.errorCode !== WalletErrorCode.SUCCESS) {
-                errors.addressError = 'Invalid address format';
-                isValid = false;
-            }
-        }
-
-        // Validar Payment ID solo si no está vacío
-        if (this.state.paymentID.trim()) {
-            const paymentIDResult = validatePaymentID(this.state.paymentID);
-            if (paymentIDResult.errorCode !== WalletErrorCode.SUCCESS) {
-                errors.paymentIDError = 'Invalid Payment ID format';
-                isValid = false;
-            }
-        }
-
-        // Validar amount
-        if (!this.state.amount.trim()) {
-            errors.amountError = 'Amount is required';
-            isValid = false;
-        } else {
-            const [valid, error] = validAmount(this.state.amount, this.state.unlockedBalance);
-            if (!valid) {
-                errors.amountError = error;
-                isValid = false;
-            }
-        }
-
-        this.setState({ ...errors, continueEnabled: isValid });
-
-        return isValid;
-    }
-
-    handleSendPayment = async () => {
-        const isValid = await this.validateAll();
-        if (!isValid) {
-            return;
-        }
-
-        const payee = {
-            nickname: 'Quick Pay',
-            address: this.state.address,
-            paymentID: this.state.paymentID || '',
-        };
-
-        // Usar toAtomic directamente, igual que hace TransferScreen con amountAtomic: toAtomic(text)
-        const amountAtomic = toAtomic(Number(this.state.amount.replace(/,/g, '')));
-
-        this.props.navigation.navigate('Confirm', {
-            payee,
-            amount: amountAtomic,
             sendAll: false,
-            fromQuickPay: true,   // señal para que ConfirmScreen y SendTransactionScreen
-                                  // usen las rutas correctas del QuickPayNavigator
+            amountFontSize: 30,
+            unlockedBalance: 0,
+            lockedBalance: 0,
+            unlockedBalanceHuman: 0,
+            amount: '',
+            amountAtomic: 0,
+        };
+    }
+
+    async componentDidMount() {
+        const [unlockedBalance, lockedBalance] = await Globals.wallet.getBalance();
+        this.setState({
+            unlockedBalance,
+            lockedBalance,
+            unlockedBalanceHuman: fromAtomic(unlockedBalance),
+        });
+        this.interval = setInterval(() => this.tick(), 10000);
+    }
+
+    async tick() {
+        const [unlockedBalance, lockedBalance] = await Globals.wallet.getBalance();
+        this.setState({
+            unlockedBalance,
+            lockedBalance,
+            unlockedBalanceHuman: fromAtomic(unlockedBalance),
         });
     }
 
+    componentWillUnmount() {
+        clearInterval(this.interval);
+    }
+
+    checkErrors(amount) {
+        if (this.state.sendAll) {
+            if (this.state.unlockedBalance > 1) {
+                this.setState({
+                    continueEnabled: true,
+                    amountAtomic: this.state.unlockedBalance,
+                    errMsg: '',
+                });
+            } else {
+                this.setState({
+                    continueEnabled: false,
+                    errMsg: 'Not enough funds available!',
+                });
+            }
+        } else {
+            const [valid, error] = validAmount(amount, this.state.unlockedBalance);
+            this.setState({
+                continueEnabled: valid,
+                errMsg: error,
+            });
+        }
+    }
+
     render() {
+        const theme     = this.props.screenProps.theme;
+        const address   = this.props.navigation.getParam('address',   '');
+        const paymentID = this.props.navigation.getParam('paymentID', '');
+
+        const payee = { nickname: 'Quick Pay', address, paymentID };
+
         return (
-            <View style={{ flex: 1, backgroundColor: this.props.screenProps.theme.backgroundColour }}>
-                <ScrollView
-                    style={{ flex: 1, marginTop: 60 }}
-                    scrollEnabled={true}
-                    contentInset={{ bottom: 100 }}
-                >
-                    <View style={{ marginTop: 10 }}>
-                        <Text style={{
-                            fontSize: 18,
-                            color: this.props.screenProps.theme.primaryColour,
-                            fontWeight: 'bold',
-                            marginLeft: 20,
-                            marginBottom: 10,
-                        }}>
-                            Send payment to a new address
-                        </Text>
+            <View style={{ backgroundColor: theme.backgroundColour, flex: 1 }}>
+                <View style={{
+                    alignItems: 'flex-start',
+                    justifyContent: 'flex-start',
+                    flex: 1,
+                    marginTop: 60,
+                    backgroundColor: theme.backgroundColour,
+                }}>
+                    <Text style={{
+                        color: theme.primaryColour,
+                        fontSize: 25,
+                        marginBottom: 40,
+                        marginLeft: 30,
+                    }}>
+                        How much {Config.coinName} do you want to send?
+                    </Text>
 
-                        <Text style={{
-                            fontSize: 14,
-                            color: this.props.screenProps.theme.slightlyMoreVisibleColour,
-                            marginLeft: 20,
-                            marginRight: 20,
-                            marginBottom: 20,
-                        }}>
-                            Enter the recipient's address, amount, and optional Payment ID. This address will not be saved to your contact list.
-                        </Text>
+                    <AmountInput
+                        label='Recipient gets'
+                        value={this.state.amount}
+                        fontSize={this.state.amountFontSize}
+                        onChangeText={(text) => {
+                            this.setState({
+                                amount: text,
+                                amountAtomic: toAtomic(text),
+                                sendAll: false,
+                                amountFontSize: 30,
+                            }, () => {
+                                this.checkErrors(this.state.amount);
+                            });
+                        }}
+                        errorMessage={this.state.errMsg}
+                        {...this.props}
+                    />
 
-                        <Hr />
-
-                        {/* Balance Display */}
-                        <View style={{ marginLeft: 20, marginRight: 20, marginBottom: 15 }}>
-                            <Text style={{
-                                fontSize: 14,
-                                color: this.props.screenProps.theme.slightlyMoreVisibleColour,
-                            }}>
-                                Available Balance: {fromAtomic(this.state.unlockedBalance)} {Config.ticker}
-                            </Text>
-                        </View>
-
-                        {/* Address Input */}
-                        <Input
-                            containerStyle={{
-                                width: '90%',
-                                marginLeft: 20,
-                                marginBottom: 5,
+                    <View style={{ marginLeft: '70%' }}>
+                        <Button
+                            title="Send Max"
+                            onPress={() => {
+                                this.setState({
+                                    sendAll: true,
+                                    amount: 'Entire Balance Minus Fees',
+                                    amountFontSize: 20,
+                                }, () => {
+                                    this.checkErrors(this.state.unlockedBalanceHuman);
+                                });
                             }}
-                            inputContainerStyle={{
-                                borderColor: this.state.addressError
-                                    ? this.props.screenProps.theme.noticeColour
-                                    : this.props.screenProps.theme.notVeryVisibleColour,
-                                borderWidth: 1,
-                                borderRadius: 2,
+                            titleStyle={{
+                                color: theme.primaryColour,
+                                textDecorationLine: 'underline',
                             }}
-                            label="Recipient Address"
-                            labelStyle={{
-                                marginBottom: 5,
-                                marginRight: 2,
-                                color: this.props.screenProps.theme.slightlyMoreVisibleColour,
-                            }}
-                            placeholder="Enter recipient address"
-                            placeholderTextColor={this.props.screenProps.theme.notVeryVisibleColour}
-                            inputStyle={{
-                                color: this.props.screenProps.theme.primaryColour,
-                                fontSize: 12,
-                            }}
-                            value={this.state.address}
-                            onChangeText={this.handleAddressChange}
-                            multiline={true}
-                            numberOfLines={3}
-                            errorMessage={this.state.addressError}
+                            type="clear"
                         />
-
-                        {/* Amount Input */}
-                        <Input
-                            containerStyle={{
-                                width: '90%',
-                                marginLeft: 20,
-                                marginBottom: 5,
-                            }}
-                            inputContainerStyle={{
-                                borderColor: this.state.amountError
-                                    ? this.props.screenProps.theme.noticeColour
-                                    : this.props.screenProps.theme.notVeryVisibleColour,
-                                borderWidth: 1,
-                                borderRadius: 2,
-                            }}
-                            label="Amount"
-                            labelStyle={{
-                                marginBottom: 5,
-                                marginRight: 2,
-                                color: this.props.screenProps.theme.slightlyMoreVisibleColour,
-                            }}
-                            placeholder="Enter amount to send"
-                            placeholderTextColor={this.props.screenProps.theme.notVeryVisibleColour}
-                            inputStyle={{
-                                color: this.props.screenProps.theme.primaryColour,
-                                fontSize: 30,
-                            }}
-                            rightIcon={
-                                <Text style={{
-                                    fontSize: 30,
-                                    marginRight: 10,
-                                    color: this.props.screenProps.theme.primaryColour,
-                                }}>
-                                    {Config.ticker}
-                                </Text>
-                            }
-                            value={this.state.amount}
-                            onChangeText={this.handleAmountChange}
-                            keyboardType="numeric"
-                            errorMessage={this.state.amountError}
-                        />
-
-                        {/* Payment ID Input */}
-                        <Input
-                            containerStyle={{
-                                width: '90%',
-                                marginLeft: 20,
-                                marginBottom: 5,
-                            }}
-                            inputContainerStyle={{
-                                borderColor: this.state.paymentIDError
-                                    ? this.props.screenProps.theme.noticeColour
-                                    : this.props.screenProps.theme.notVeryVisibleColour,
-                                borderWidth: 1,
-                                borderRadius: 2,
-                            }}
-                            label="Payment ID (Optional)"
-                            labelStyle={{
-                                marginBottom: 5,
-                                marginRight: 2,
-                                color: this.props.screenProps.theme.slightlyMoreVisibleColour,
-                            }}
-                            placeholder="Enter payment ID if required"
-                            placeholderTextColor={this.props.screenProps.theme.notVeryVisibleColour}
-                            inputStyle={{
-                                color: this.props.screenProps.theme.primaryColour,
-                                fontSize: 12,
-                            }}
-                            value={this.state.paymentID}
-                            onChangeText={this.handlePaymentIDChange}
-                            multiline={true}
-                            numberOfLines={2}
-                            errorMessage={this.state.paymentIDError}
-                        />
-
-                        <Hr />
-
-                        <View style={{ marginLeft: 20, marginRight: 20, marginTop: 10 }}>
-                            <Text style={{
-                                fontSize: 12,
-                                color: this.props.screenProps.theme.slightlyMoreVisibleColour,
-                                fontStyle: 'italic',
-                            }}>
-                                Note: This payment will not be saved to your contact list. Only the addresses and payment IDs you explicitly save to Recipients will appear there.
-                            </Text>
-                        </View>
                     </View>
-                </ScrollView>
 
-                <BottomButton
-                    title="Continue"
-                    onPress={this.handleSendPayment}
-                    isLoading={false}
-                    disabled={!this.state.continueEnabled}
-                    screenProps={this.props.screenProps}
-                />
+                    <Text style={{
+                        color: theme.primaryColour,
+                        fontSize: 18,
+                        marginLeft: 30,
+                        marginTop: 20,
+                    }}>
+                        Should arrive in {getArrivalTime()}
+                    </Text>
+
+                    <BottomButton
+                        title="Continue"
+                        onPress={() => {
+                            this.props.navigation.navigate('Confirm', {
+                                payee,
+                                sendAll:   this.state.sendAll,
+                                amount:    this.state.amountAtomic,
+                                rootRoute: 'QuickPay',
+                            });
+                        }}
+                        disabled={!this.state.continueEnabled}
+                        {...this.props}
+                    />
+                </View>
             </View>
         );
     }

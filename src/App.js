@@ -42,11 +42,14 @@ import {
 } from './ScanHeightScreen';
 
 import {
-    TransferScreen, ChoosePayeeScreen, NewPayeeScreen, ConfirmScreen,
-    QrScannerScreen, SendTransactionScreen,
+    TransferScreen, ChoosePayeeScreen, NewPayeeScreen,
+    QrScannerScreen,
 } from './TransferScreen';
 
-import { QuickPayScreen } from './QuickPayScreen';
+import { ConfirmScreen } from './ConfirmScreen';
+import { SendTransactionScreen } from './SendTransactionScreen';
+
+import { QuickPayScreen, QuickPayAmountScreen } from './QuickPayScreen';
 
 import {
     ImportWalletScreen, ImportKeysOrSeedScreen, ImportSeedScreen,
@@ -189,11 +192,12 @@ RecipientNavigator.navigationOptions = ({ navigation, screenProps }) => ({
 
 const QuickPayNavigator = createStackNavigator(
     {
-        QuickPay: QuickPayScreen,
-        Transfer: TransferScreen,
-        Confirm: ConfirmScreen,
-        SendTransaction: SendTransactionScreen,
-        RequestPin: RequestPinScreen,
+        QuickPay:           QuickPayScreen,
+        QuickPayAmount:     QuickPayAmountScreen,
+        QrScannerQuickPay:  QrScannerScreen,
+        Confirm:            ConfirmScreen,
+        SendTransaction:    SendTransactionScreen,
+        RequestPin:         RequestPinScreen,
         RequestHardwareAuth: RequestHardwareAuthScreen,
     },
     {
