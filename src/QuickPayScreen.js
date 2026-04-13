@@ -4,23 +4,20 @@
 
 import React from 'react';
 
-import { validateAddresses, validatePaymentID } from 'turtlecoin-wallet-backend';
+import { validateAddresses, validatePaymentID, WalletErrorCode } from 'turtlecoin-wallet-backend';
 
 import {
-    View, Text, ScrollView, TouchableOpacity,
+    View, Text, ScrollView,
 } from 'react-native';
 
-import { Input, Button } from 'react-native-elements';
-
-import FontAwesome from 'react-native-vector-icons/FontAwesome5';
+import { Input } from 'react-native-elements';
 
 import Config from './Config';
 
-import { Styles } from './Styles';
 import { Globals } from './Globals';
 import { Hr, BottomButton } from './SharedComponents';
-import { toastPopUp, validAmount } from './Utilities';
 import { toAtomic, fromAtomic } from './Fee';
+import { validAmount } from './Utilities';
 
 export class QuickPayScreen extends React.Component {
     static navigationOptions = ({ screenProps }) => ({
@@ -57,34 +54,23 @@ export class QuickPayScreen extends React.Component {
     }
 
     async updateBalance() {
-        const [unlockedBalance, lockedBalance] = await Globals.wallet.getBalance();
-        this.setState({
-            unlockedBalance,
-        });
+        const [unlockedBalance] = await Globals.wallet.getBalance();
+        this.setState({ unlockedBalance });
     }
 
     handleAddressChange = (text) => {
-        this.setState({
-            address: text,
-            addressError: ''
-        }, () => this.validateAll());
+        this.setState({ address: text, addressError: '' }, () => this.validateAll());
     }
 
     handlePaymentIDChange = (text) => {
-        this.setState({
-            paymentID: text,
-            paymentIDError: ''
-        }, () => this.validateAll());
+        this.setState({ paymentID: text, paymentIDError: '' }, () => this.validateAll());
     }
 
     handleAmountChange = (text) => {
-        this.setState({
-            amount: text,
-            amountError: ''
-        }, () => this.validateAll());
+        this.setState({ amount: text, amountError: '' }, () => this.validateAll());
     }
 
-    validateAll = () => {
+    validateAll = async () => {
         let isValid = true;
         const errors = {};
 
@@ -93,8 +79,13 @@ export class QuickPayScreen extends React.Component {
             errors.addressError = 'Address is required';
             isValid = false;
         } else {
-            const addressError = validateAddresses([this.state.address], true, Config);
-            if (addressError.validAddresses.length === 0) {
+            // Deshabilitar paymentID si es dirección integrada
+            if (this.state.address.length === Config.integratedAddressLength) {
+                this.setState({ paymentID: '', paymentIDEnabled: false });
+            }
+
+            const addressResult = await validateAddresses([this.state.address], true, Config);
+            if (addressResult.errorCode !== WalletErrorCode.SUCCESS) {
                 errors.addressError = 'Invalid address format';
                 isValid = false;
             }
@@ -102,53 +93,51 @@ export class QuickPayScreen extends React.Component {
 
         // Validar Payment ID solo si no está vacío
         if (this.state.paymentID.trim()) {
-            const paymentIDError = validatePaymentID(this.state.paymentID);
-            if (paymentIDError) {
+            const paymentIDResult = validatePaymentID(this.state.paymentID);
+            if (paymentIDResult.errorCode !== WalletErrorCode.SUCCESS) {
                 errors.paymentIDError = 'Invalid Payment ID format';
                 isValid = false;
             }
         }
 
         // Validar amount
-        if (this.state.amount.trim()) {
+        if (!this.state.amount.trim()) {
+            errors.amountError = 'Amount is required';
+            isValid = false;
+        } else {
             const [valid, error] = validAmount(this.state.amount, this.state.unlockedBalance);
             if (!valid) {
                 errors.amountError = error;
                 isValid = false;
             }
-        } else {
-            errors.amountError = 'Amount is required';
-            isValid = false;
         }
 
-        this.setState({
-            ...errors,
-            continueEnabled: isValid
-        });
+        this.setState({ ...errors, continueEnabled: isValid });
 
         return isValid;
     }
 
-    handleSendPayment = () => {
-        if (!this.validateAll()) {
+    handleSendPayment = async () => {
+        const isValid = await this.validateAll();
+        if (!isValid) {
             return;
         }
 
-        // Crear objeto payee temporal para mantener coherencia con el flujo existente
-        const tempPayee = {
-            nickname: this.state.address.substring(0, 10) + '...', // Mostrar primeros 10 caracteres
+        const payee = {
+            nickname: 'Quick Pay',
             address: this.state.address,
             paymentID: this.state.paymentID || '',
         };
 
-        // Convertir amount a atomic units
-        const amountAtomic = Math.floor(toAtomic(Number(this.state.amount.replace(/,/g, ''))));
+        // Usar toAtomic directamente, igual que hace TransferScreen con amountAtomic: toAtomic(text)
+        const amountAtomic = toAtomic(Number(this.state.amount.replace(/,/g, '')));
 
-        // Navegar directamente a ConfirmScreen
         this.props.navigation.navigate('Confirm', {
-            payee: tempPayee,
+            payee,
             amount: amountAtomic,
             sendAll: false,
+            fromQuickPay: true,   // señal para que ConfirmScreen y SendTransactionScreen
+                                  // usen las rutas correctas del QuickPayNavigator
         });
     }
 
@@ -156,10 +145,7 @@ export class QuickPayScreen extends React.Component {
         return (
             <View style={{ flex: 1, backgroundColor: this.props.screenProps.theme.backgroundColour }}>
                 <ScrollView
-                    style={{
-                        flex: 1,
-                        marginTop: 60,
-                    }}
+                    style={{ flex: 1, marginTop: 60 }}
                     scrollEnabled={true}
                     contentInset={{ bottom: 100 }}
                 >
@@ -201,10 +187,10 @@ export class QuickPayScreen extends React.Component {
                             containerStyle={{
                                 width: '90%',
                                 marginLeft: 20,
-                                marginBottom: 15,
+                                marginBottom: 5,
                             }}
                             inputContainerStyle={{
-                                borderColor: this.state.addressError 
+                                borderColor: this.state.addressError
                                     ? this.props.screenProps.theme.noticeColour
                                     : this.props.screenProps.theme.notVeryVisibleColour,
                                 borderWidth: 1,
@@ -226,24 +212,15 @@ export class QuickPayScreen extends React.Component {
                             onChangeText={this.handleAddressChange}
                             multiline={true}
                             numberOfLines={3}
+                            errorMessage={this.state.addressError}
                         />
-                        {this.state.addressError ? (
-                            <Text style={{
-                                color: this.props.screenProps.theme.noticeColour,
-                                marginLeft: 20,
-                                marginBottom: 10,
-                                fontSize: 12,
-                            }}>
-                                {this.state.addressError}
-                            </Text>
-                        ) : null}
 
                         {/* Amount Input */}
                         <Input
                             containerStyle={{
                                 width: '90%',
                                 marginLeft: 20,
-                                marginBottom: 15,
+                                marginBottom: 5,
                             }}
                             inputContainerStyle={{
                                 borderColor: this.state.amountError
@@ -268,7 +245,7 @@ export class QuickPayScreen extends React.Component {
                                 <Text style={{
                                     fontSize: 30,
                                     marginRight: 10,
-                                    color: this.props.screenProps.theme.primaryColour
+                                    color: this.props.screenProps.theme.primaryColour,
                                 }}>
                                     {Config.ticker}
                                 </Text>
@@ -276,24 +253,15 @@ export class QuickPayScreen extends React.Component {
                             value={this.state.amount}
                             onChangeText={this.handleAmountChange}
                             keyboardType="numeric"
+                            errorMessage={this.state.amountError}
                         />
-                        {this.state.amountError ? (
-                            <Text style={{
-                                color: this.props.screenProps.theme.noticeColour,
-                                marginLeft: 20,
-                                marginBottom: 10,
-                                fontSize: 12,
-                            }}>
-                                {this.state.amountError}
-                            </Text>
-                        ) : null}
 
                         {/* Payment ID Input */}
                         <Input
                             containerStyle={{
                                 width: '90%',
                                 marginLeft: 20,
-                                marginBottom: 15,
+                                marginBottom: 5,
                             }}
                             inputContainerStyle={{
                                 borderColor: this.state.paymentIDError
@@ -318,17 +286,8 @@ export class QuickPayScreen extends React.Component {
                             onChangeText={this.handlePaymentIDChange}
                             multiline={true}
                             numberOfLines={2}
+                            errorMessage={this.state.paymentIDError}
                         />
-                        {this.state.paymentIDError ? (
-                            <Text style={{
-                                color: this.props.screenProps.theme.noticeColour,
-                                marginLeft: 20,
-                                marginBottom: 10,
-                                fontSize: 12,
-                            }}>
-                                {this.state.paymentIDError}
-                            </Text>
-                        ) : null}
 
                         <Hr />
 

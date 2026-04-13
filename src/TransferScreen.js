@@ -162,6 +162,7 @@ export class TransferScreen extends React.Component {
             unlockedBalance: 0,
             lockedBalance: 0,
             unlockedBalanceHuman: 0,
+            amount: '',
         }
     }
 
@@ -770,7 +771,7 @@ export class ConfirmScreen extends React.Component {
     async componentDidMount() {
         const [unlockedBalance, lockedBalance] = await Globals.wallet.getBalance();
 
-        const { payee, amount, sendAll } = this.props.navigation.state.params;
+        const { payee, amount, sendAll, fromQuickPay } = this.props.navigation.state.params;
 
         const fullAmount = sendAll ? unlockedBalance : amount;
 
@@ -786,6 +787,7 @@ export class ConfirmScreen extends React.Component {
             payee,
             amount,
             sendAll,
+            fromQuickPay: fromQuickPay || false,
             unlockedBalance,
             devFee,
             nodeFee,
@@ -1037,6 +1039,7 @@ export class ConfirmScreen extends React.Component {
                                 {this.state.payee.nickname}'s details
                             </Text>
 
+                            {!this.state.fromQuickPay &&
                             <Button
                                 title='Change'
                                 onPress={() => {
@@ -1047,7 +1050,7 @@ export class ConfirmScreen extends React.Component {
                                     fontSize: 13
                                 }}
                                 type="clear"
-                            />
+                            />}
                         </View>
 
                         <View style={{ borderWidth: 0.7, borderColor: 'lightgrey', width: '100%' }}/>
@@ -1082,6 +1085,7 @@ export class ConfirmScreen extends React.Component {
                                 Transfer details
                             </Text>
 
+                            {!this.state.fromQuickPay &&
                             <Button
                                 title='Change'
                                 onPress={() => {
@@ -1096,7 +1100,7 @@ export class ConfirmScreen extends React.Component {
                                     fontSize: 13
                                 }}
                                 type="clear"
-                            />
+                            />}
                         </View>
 
                         <View style={{ borderWidth: 0.7, borderColor: 'lightgrey', width: '100%' }}/>
@@ -1169,23 +1173,25 @@ export class ConfirmScreen extends React.Component {
                             nickname: this.state.payee.nickname,
                             memo: this.state.memo,
                             hash: this.state.hash,
+                            fromQuickPay: this.state.fromQuickPay,
                         };
 
+                        // La ruta de reset del stack difiere según el origen:
+                        // - flujo tradicional: 'ChoosePayee' es la raíz del TransferNavigator
+                        // - flujo QuickPay:    'QuickPay'   es la raíz del QuickPayNavigator
+                        const rootRoute = this.state.fromQuickPay ? 'QuickPay' : 'ChoosePayee';
+
                         if (Globals.preferences.authConfirmation) {
-                            /* Verify they have the correct pin, then send the actual TX */
                             Authenticate(
                                 this.props.navigation,
                                 'to confirm the transaction',
                                 () => {
-                                    this.props.navigation.dispatch(navigateWithDisabledBack('ChoosePayee'));
+                                    this.props.navigation.dispatch(navigateWithDisabledBack(rootRoute));
                                     this.props.navigation.navigate('SendTransaction', {...params});
                                 }
                             );
                         } else {
-                            /* Reset this stack to be on the transfer screen */
-                            this.props.navigation.dispatch(navigateWithDisabledBack('ChoosePayee'));
-
-                            /* Then send the actual transaction */
+                            this.props.navigation.dispatch(navigateWithDisabledBack(rootRoute));
                             this.props.navigation.navigate('SendTransaction', {...params});
                         }
                     }}
@@ -1336,6 +1342,7 @@ export class SendTransactionScreen extends React.Component {
             address: this.props.navigation.state.params.address,
             nickname: this.props.navigation.state.params.nickname,
             memo: this.props.navigation.state.params.memo,
+            fromQuickPay: this.props.navigation.state.params.fromQuickPay || false,
             homeEnabled: false,
             sent: false,
         }
@@ -1484,7 +1491,9 @@ export class SendTransactionScreen extends React.Component {
                 <BottomButton
                     title="Home"
                     onPress={() => {
-                        this.props.navigation.dispatch(navigateWithDisabledBack('ChoosePayee'));
+                        // Resetear al root correcto según el stack en que estamos
+                        const rootRoute = this.state.fromQuickPay ? 'QuickPay' : 'ChoosePayee';
+                        this.props.navigation.dispatch(navigateWithDisabledBack(rootRoute));
                         this.props.navigation.navigate('Main');
                     }}
                     disabled={!this.state.homeEnabled}
