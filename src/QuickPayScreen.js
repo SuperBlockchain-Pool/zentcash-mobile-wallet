@@ -239,18 +239,6 @@ export class QuickPayScreen extends React.Component {
                         errorMessage={this.state.paymentIDError}
                     />
 
-                    <Hr />
-
-                    <View style={{ marginLeft: 20, marginRight: 20, marginTop: 10 }}>
-                        <Text style={{
-                            fontSize: 12,
-                            color: theme.slightlyMoreVisibleColour,
-                            fontStyle: 'italic',
-                        }}>
-                            Note: This address will not be saved to your contact list.
-                        </Text>
-                    </View>
-
                     <BottomButton
                         title="Continue"
                         onPress={() => {
