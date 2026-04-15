@@ -253,13 +253,13 @@ const HomeNavigator = createBottomTabNavigator(
                     iconName = 'wallet';
                 } else if (routeName === 'Transactions') {
                     IconComponent = Ionicons;
-                    iconName = 'ios-list';
+                    iconName = 'ios-list';                    
+                } else if (routeName === 'QuickPay') {
+                    IconComponent = Ionicons;
+                    iconName = 'ios-flash';                    
                 } else if (routeName === 'Transfer') {
                     IconComponent = Ionicons;
                     iconName = 'ios-send';
-                } else if (routeName === 'QuickPay') {
-                    IconComponent = Ionicons;
-                    iconName = 'ios-flash';
                 } else if (routeName === 'Recipients') {
                     IconComponent = SimpleLineIcons;
                     iconName = 'people';
