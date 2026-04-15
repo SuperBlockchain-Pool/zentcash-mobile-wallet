@@ -231,8 +231,8 @@ const HomeNavigator = createBottomTabNavigator(
     {
         Main: MainScreen,
         Transactions: TransactionNavigator,
-        Transfer: TransferNavigator,
         QuickPay: QuickPayNavigator,
+        Transfer: TransferNavigator,
         Recipients: RecipientNavigator,
         Settings: SettingsNavigator,
     },
