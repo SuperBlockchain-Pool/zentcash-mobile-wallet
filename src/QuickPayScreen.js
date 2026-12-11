@@ -10,7 +10,7 @@ import { HeaderButtons, HeaderButton, Item } from 'react-navigation-header-butto
 
 import { StackActions } from 'react-navigation';
 
-import { validateAddresses, validatePaymentID, WalletErrorCode } from 'turtlecoin-wallet-backend';
+import { validateAddresses, validatePaymentID, WalletErrorCode } from 'zentcash-wallet-backend';
 
 import {
     View, Text,

@@ -6,7 +6,7 @@ const request = require('request-promise-native');
 
 import * as _ from 'lodash';
 
-import { Daemon } from 'turtlecoin-wallet-backend';
+import { Daemon } from 'zentcash-wallet-backend';
 
 import { Alert } from 'react-native';
 

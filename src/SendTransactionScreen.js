@@ -8,7 +8,7 @@ import * as Animatable from 'react-native-animatable';
 
 import TextTicker from 'react-native-text-ticker';
 
-import { prettyPrintAmount } from 'turtlecoin-wallet-backend';
+import { prettyPrintAmount } from 'zentcash-wallet-backend';
 
 import { View, Text, Clipboard } from 'react-native';
 

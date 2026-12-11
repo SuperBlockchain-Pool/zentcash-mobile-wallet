@@ -14,7 +14,7 @@ import { StackActions } from 'react-navigation';
 
 import {
     WalletErrorCode, prettyPrintAmount,
-} from 'turtlecoin-wallet-backend';
+} from 'zentcash-wallet-backend';
 
 import {
     View, Text, ScrollView,

@@ -4,7 +4,7 @@
 
 import { Platform } from 'react-native';
 
-import { MixinLimit, MixinLimits, Daemon } from 'turtlecoin-wallet-backend';
+import { MixinLimit, MixinLimits, Daemon } from 'zentcash-wallet-backend';
 
 import {
     derivePublicKey, generateKeyDerivation, generateRingSignatures,

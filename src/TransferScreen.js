@@ -15,7 +15,7 @@ import { HeaderBackButton, StackActions } from 'react-navigation';
 
 import {
     validateAddresses, WalletErrorCode, validatePaymentID,
-} from 'turtlecoin-wallet-backend';
+} from 'zentcash-wallet-backend';
 
 import {
     View, Text, TouchableWithoutFeedback, FlatList, Platform, ScrollView,

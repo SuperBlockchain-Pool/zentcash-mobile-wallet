@@ -24,7 +24,7 @@ import {
 
 import NetInfo from "@react-native-community/netinfo";
 
-import { prettyPrintAmount, Daemon, WalletErrorCode } from 'turtlecoin-wallet-backend';
+import { prettyPrintAmount, Daemon, WalletErrorCode } from 'zentcash-wallet-backend';
 
 import Config from './Config';
 import ListItem from './ListItem';

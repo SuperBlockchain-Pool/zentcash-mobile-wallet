@@ -19,7 +19,7 @@ import {
 
 import NetInfo from "@react-native-community/netinfo";
 
-import { prettyPrintAmount, LogLevel } from 'turtlecoin-wallet-backend';
+import { prettyPrintAmount, LogLevel } from 'zentcash-wallet-backend';
 
 import Config from './Config';
 

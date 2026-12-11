@@ -6,7 +6,7 @@ import BackgroundFetch from 'react-native-background-fetch';
 
 import { AppState, Platform, PushNotificationIOS } from 'react-native';
 
-import { WalletBackend, LogLevel } from 'turtlecoin-wallet-backend';
+import { WalletBackend, LogLevel } from 'zentcash-wallet-backend';
 
 import NetInfo from '@react-native-community/netinfo';
 
