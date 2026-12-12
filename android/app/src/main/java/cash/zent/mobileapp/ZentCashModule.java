@@ -300,7 +300,7 @@ public class ZentCashModule extends ReactContextBaseJavaModule {
             connection.setRequestProperty("Accept", "application/json");
 
             /* tonchan-vx.x.x */
-            connection.setRequestProperty("User-Agent", "zentcash-mobile-wallet-v1.2.3");
+            connection.setRequestProperty("User-Agent", "zentcash-mobile-wallet-v1.2.4");
 
             /* Indicate we have a POST body */
             connection.setDoOutput(true);

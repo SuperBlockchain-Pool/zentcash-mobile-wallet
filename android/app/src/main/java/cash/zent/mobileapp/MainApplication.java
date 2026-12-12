@@ -67,7 +67,7 @@ public class MainApplication extends Application implements ReactApplication {
     upgradeSecurityProvider();
 
     /* tonchan-vx.x.x */
-    setUserAgent("zentcash-mobile-wallet-v1.2.3");
+    setUserAgent("zentcash-mobile-wallet-v1.2.4");
 
     SoLoader.init(this, /* native exopackage */ false);
   }
