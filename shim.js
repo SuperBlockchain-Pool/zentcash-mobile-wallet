@@ -1,3 +1,7 @@
+// React Native has `window` but no `document`; the emscripten crypto fallbacks in
+// zentcash-utils read document.currentScript unguarded and would throw otherwise.
+if (typeof document === 'undefined') global.document = {}
+
 if (typeof __dirname === 'undefined') global.__dirname = '/'
 if (typeof __filename === 'undefined') global.__filename = ''
 if (typeof process === 'undefined') {

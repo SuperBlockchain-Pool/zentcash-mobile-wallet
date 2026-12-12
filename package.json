@@ -74,12 +74,10 @@
   "jest": {
     "preset": "react-native"
   },
-
   "resolutions": {
     "psl": "1.9.0",
     "pbkdf2": "3.0.17"
-  },  
-  
+  },
   "react-native": {
     "zlib": "browserify-zlib",
     "console": "console-browserify",
