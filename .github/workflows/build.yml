@@ -44,7 +44,8 @@ jobs:
           yarn install
           sed -i 's/md4/md5/g' node_modules/metro-cache/src/stableHash.js
           cat node_modules/metro-cache/src/stableHash.js
-          yarn postinstall 
+          yarn postinstall
+          yarn start --reset-cache
    
       # Download Command Line Tools SDK
       - name: Download Command Line Tools SDK
